@@ -16,6 +16,23 @@ function transfer(id,names,item,end,d){
  step('How many '+item+' did '+a+' give away?',amount(give),[amount(end),amount(before)],a+' kept '+(d-1)+' of '+d+' equal parts. One part = '+end+' ÷ '+(d-1)+' = '+give+'.','The amount left represents '+(d-1)+' equal parts. Find one part.'),
  step('How many '+item+' did '+b+' have at first?',amount(end-give),[amount(end+give),amount(end)],b+' had '+end+' − '+give+' = '+(end-give)+' '+item+' at first.','Work backwards by taking away the amount received.'),
  step('Who had more at first, and by how many?',c+' by '+amount(give),[b+' by '+amount(give),c+' by '+amount(give*2)],c+' had '+end+' − '+(end-give)+' = '+give+' more '+item+' than '+b+' at first.','Compare the two starting amounts.')],rows:[[a,before,-give,end],[b,end-give,give,end],[c,end,0,end]]};
+ const lesson=lessons[id], original=lesson.steps;
+ lesson.steps=[
+  step('Who gave some '+item+' away?',a,[b,c],a+' gave and '+b+' received.','Read the sentence with the word “gave”. Look just before that word.'),
+  original[1],
+  step('What goes in the Change box for '+c+'?',0,[1,end],c+'’s change is 0.','No '+item+' went into or out of this child’s collection.'),
+  step('How many '+item+' were there altogether after the transfer?',total,[end,total+give],'The group still had '+total+' '+item+'.','The same '+item+' moved between the children. None left the group.'),
+  original[0],original[2],
+  step('Imagine '+a+' started with '+d+' equal parts and gave away 1 part. How many parts were left?',d-1,[d,1],d+' − 1 = '+(d-1)+' parts left.','Start at '+d+' and count back one.'),
+  original[3],
+  step('What was the change for '+b+'?', '+'+give,['−'+give,'0'],b+' received '+give+', so the change is +'+give+'.','Receiving makes a collection larger. Choose a plus sign.'),
+  original[4],
+  step('Before the transfer, who had more, '+b+' or '+c+'?',c,[b,'They had the same number'],c+' had '+end+' and '+b+' had '+(end-give)+'.','Compare their two numbers in the Before column.'),
+  original[5]
+ ];
+ lesson.reveal=[[12,8,5],[10,9,5],[6,3,5]];
+ lesson.legacy=[0,0,2,6,8,10,12];
+
 }
 function ratio(id,a,b,item,k,m,n,p,q){
  // The unchanged person's before and after ratio shares refer to the same physical quantity.
@@ -27,6 +44,20 @@ function ratio(id,a,b,item,k,m,n,p,q){
  step('How many units did '+b+' have after the change?',m*q,[m*q+1,m*q+2],'After ratio = '+m*p+' : '+m*q+'.','Multiply both numbers of the after ratio by '+m+'.'),
  step('What is the value of one unit?',k,[k+1,k+2],Math.abs(m*q-p*n)+' units = '+change+' '+item+', so 1 unit = '+k+'.','Divide the change by the difference between the two unit counts.'),
  step('How many '+item+' did '+b+' have at first?',old,[old+k,old+2*k],b+' had '+p*n+' × '+k+' = '+old+' '+item+' at first.','Use the before ratio and the value of one unit.')],rows:[[a,fixed,0,fixed],[b,old,delta,after]]};
+ const lesson=lessons[id],original=lesson.steps;
+ lesson.steps=[
+  original[0],
+  step('What is the change for '+a+'?',0,[change,-change],a+'’s change is 0.','This child kept the same collection.'),
+  step('What goes in the Change box for '+b+'?',delta>0?'+'+change:'−'+change,[delta>0?'−'+change:'+'+change,'0'],b+'’s collection '+(delta>0?'grew':'shrank')+' by '+change+'.','Use + for receiving and − for giving away.'),
+  step('In the before ratio '+m+' : '+n+', which number belongs to '+a+'?',m,[n,0],a+' has the first share, '+m+', in the before ratio.','The children appear in the same order as the ratio.'),
+  step('In the after ratio '+p+' : '+q+', which number belongs to '+a+'?',p,[q,0],a+' has the first share, '+p+', in the after ratio.','Read the first number of the new ratio.'),
+  original[1],original[2],original[3],
+  step('How many units did '+b+' gain or lose?',Math.abs(m*q-p*n),[m*q+p*n,0],'The difference between '+p*n+' and '+m*q+' is '+Math.abs(m*q-p*n)+' units.','Subtract the smaller number of units from the larger one.'),
+  original[4],original[5]
+ ];
+ lesson.reveal=[[11,2,11],[11,3,11]];
+ lesson.legacy=[0,1,6,7,8,10,11];
+
 }
 transfer('E1',['Simon','Jack','Danny'],'marbles',16,5);
 transfer('P1',['Maya','Zoe','Ben'],'beads',24,4);
@@ -40,22 +71,36 @@ ratio('Exit test','Nora','Eli','beads',7,2,3,3,5);
 ratio('BOSS','Kim','Ash','marbles',8,3,8,4,7);
 transfer('Homework',['Oscar','Finn','Tara'],'cards',36,7);
 lessons.E1.story=lessons.E1.story.replace('Simon’s original','his original').replace('all three had','all three boys had');
-lessons.E1.steps[0].q='How many marbles did each boy have in the end?';
-lessons.E1.steps[0].options=['20 marbles','32 marbles','16 marbles'];
 const ids=Object.keys(lessons), menu=['Map','Intro',...ids.slice(0,8),'Games','Exit test','BOSS','Report','Homework'];
-let saved={};try{saved=JSON.parse(localStorage.getItem('marbleIsles1'))||{}}catch{}
+const storageKey='marbleIslesGuided2';
+let saved={};
+try{
+ const current=localStorage.getItem(storageKey);
+ if(current)saved=JSON.parse(current)||{};
+ else{
+  const previous=JSON.parse(localStorage.getItem('marbleIsles1'))||{};
+  for(const k of ids)saved[k]=lessons[k].legacy[previous[k]]||0;
+  localStorage.setItem(storageKey,JSON.stringify(saved));
+ }
+}catch{}
 let id='E1',teacher=false;
-const pos=()=>Math.min(6,Math.max(0,Number(saved[id])||0)),points=()=>ids.filter(i=>!i.startsWith('E')||i==='Exit test').reduce((s,i)=>s+(saved[i]===6?5:0),0);
+const pos=()=>Math.min(lessons[id].steps.length,Math.max(0,Number(saved[id])||0)),points=()=>ids.filter(i=>!i.startsWith('E')||i==='Exit test').reduce((s,i)=>s+(saved[i]===lessons[i].steps.length?5:0),0);
 const label=i=>/^([EP])\d$/.test(i)?i+' · '+(i[0]==='E'?'Example':'Practice'):i;
 function button(text,action){let el=document.createElement('button');el.textContent=text;el.onclick=action;return el}
 function modal(title,body){$('modal').innerHTML='<h2>'+title+'</h2>'+body;if(!$('dialog').open)$('dialog').showModal()}
 function go(i){if($('dialog').open)$('dialog').close();id=i;render()}
-function table(l){return '<table><tr><th>Child</th><th>Before</th><th>Change</th><th>After</th></tr>'+l.rows.map(r=>'<tr>'+r.map((x,i)=>'<td>'+(i===2&&x>0?'+':'')+x+'</td>').join('')+'</tr>').join('')+'</table>'}
+function table(l,n=l.steps.length){
+ const rows=l.rows.map((row,r)=>'<tr><th scope="row">'+row[0]+'</th>'+row.slice(1).map((value,c)=>{
+  const show=n>=l.reveal[r][c];
+  return '<td>'+ (show?(c===1&&value>0?'+':'')+value:'<span aria-label="Still to find">□</span>')+'</td>';
+ }).join('')+'</tr>').join('');
+ return '<table><tr><th>Child</th><th>Before</th><th>Change</th><th>After</th></tr>'+rows+'</table>';
+}
 function extra(i){
  if(lessons[i])return go(i);
- if(i==='Map'){modal('Lesson map','<p>Choose a lesson to open it.</p>');ids.forEach(k=>$('modal').append(button(label(k)+' · '+(saved[k]||0)+'/6',()=>go(k))));}
+ if(i==='Map'){modal('Lesson map','<p>Choose a lesson to open it.</p>');ids.forEach(k=>$('modal').append(button(label(k)+' · '+(saved[k]||0)+'/'+lessons[k].steps.length,()=>go(k))));}
  if(i==='Intro')modal('Before, change, after','<p>Write one row for each person. Start with what you know about the end. Who neither gained nor lost anything? Copy that person’s amount into both the before and after columns.</p><p>Work backwards for the others. Subtract what someone received, or add back what they gave away. For ratios, first make the unchanged person’s units equal in both ratios.</p>');
- if(i==='Report')modal('Progress report','<table><tr><th>Lesson</th><th>Steps solved</th></tr>'+ids.map(k=>'<tr><td>'+label(k)+'</td><td>'+(saved[k]||0)+' / 6</td></tr>').join('')+'</table>');
+ if(i==='Report')modal('Progress report','<table><tr><th>Lesson</th><th>Steps solved</th></tr>'+ids.map(k=>'<tr><td>'+label(k)+'</td><td>'+(saved[k]||0)+' / '+lessons[k].steps.length+'</td></tr>').join('')+'</table>');
  if(i==='Games')game(0,0);
 }
 function game(round,score){const people=['Nia','Omar','Jia'],from=[0,2,1],to=[1,0,0];if(round===3){modal('Marble detective','<p>You spotted '+score+' of 3 unchanged quantities on your first try.</p>');$('modal').append(button('Play again',()=>game(0,0)));return}
@@ -64,13 +109,21 @@ function game(round,score){const people=['Nia','Omar','Jia'],from=[0,2,1],to=[1,
 function render(){const l=lessons[id],n=pos(),example=/^E\d/.test(id),nextId=ids[(ids.indexOf(id)+1)%ids.length];$('nav').replaceChildren();
  menu.forEach(i=>{let b=button(i==='Map'?'⌂ Map':i==='BOSS'?'♜ BOSS':label(i),()=>extra(i));if(i===id)b.className='active';$('nav').append(b)});
  let jump=document.createElement('input');jump.className='push';jump.placeholder='E1 / P1';jump.setAttribute('aria-label','Lesson code');function jumpTo(){let k=ids.find(x=>x.toLowerCase()===jump.value.trim().toLowerCase());if(k)go(k);else{jump.setCustomValidity('Enter E1–E4 or P1–P4.');jump.reportValidity()}}jump.oninput=()=>jump.setCustomValidity('');jump.onkeydown=e=>{if(e.key==='Enter')jumpTo()};$('nav').append(jump,button('Go',jumpTo));let coin=document.createElement('small');coin.textContent=' ✦ '+points()+' · Egg';$('nav').append(coin);
- $('tag').textContent=(label(id)+' · '+l.title+' · '+(n===6?'Complete':'Step '+(n+1))).toUpperCase();$('reward').textContent=example?'No rewards for examples':'5 points for completion';$('next').textContent=label(nextId)+' →';$('next').onclick=()=>go(nextId);$('problem').innerHTML=l.story;
- $('count').textContent=n+' / 6 lines';$('paper').innerHTML=n?l.steps.slice(0,n).map((s,j)=>'<div>'+ (j+1)+'. '+s.line+'</div>').join('')+(n===6?table(l):''):'<span class="muted">The standard working appears line by line as each step is solved.</span>';
- $('egg').textContent=points()+' · Egg';$('quiz').innerHTML='<div class="eyebrow">'+(n===6?'LESSON COMPLETE':'STEP '+(n+1)+' OF 6 · '+(example?'TEACHING':'PRACTICE'))+'</div><div class="steps">'+l.steps.map((_,j)=>'<i class="'+(j<=n?'on':'')+'"></i>').join('')+'</div>';
- $('status').textContent=n===6?'All steps completed':'Select an answer';if(n===6){$('quiz').insertAdjacentHTML('beforeend','<h2>Problem solved!</h2><p>'+l.steps[5].line+'</p>');$('quiz').append(button('Continue to '+label(nextId),()=>go(nextId)));return}
- const s=l.steps[n];$('quiz').insertAdjacentHTML('beforeend','<h2>'+s.q+'</h2>');let choices=s.options.slice(),shift=(n+ids.indexOf(id))%3;choices=choices.slice(shift).concat(choices.slice(0,shift));choices.forEach((v,j)=>{let b=button('',()=>{if(v===s.answer){saved[id]=n+1;try{localStorage.setItem('marbleIsles1',JSON.stringify(saved))}catch{}render();$('status').textContent=n===5?'Lesson complete':'Correct · Working added'}else{b.disabled=true;$('status').textContent='Try again';$('feedback').textContent=s.hint}});b.className='choice';b.innerHTML='<span class="letter">'+'ABC'[j]+'</span>'+v;$('quiz').append(b)});$('quiz').insertAdjacentHTML('beforeend','<div class="message" id="feedback" aria-live="polite"></div>');if(teacher)$('quiz').append(button('View teaching notes',()=>modal('Teaching notes','<p>'+s.hint+'</p><p>'+s.line+'</p>'+table(l))));
+ $('tag').textContent=(label(id)+' · '+l.title+' · '+(n===l.steps.length?'Complete':'Step '+(n+1))).toUpperCase();$('reward').textContent=example?'No rewards for examples':'5 points for completion';$('next').textContent=label(nextId)+' →';$('next').onclick=()=>go(nextId);$('problem').innerHTML=l.story;
+ $('count').textContent=n+' / '+l.steps.length+' lines';
+ $('paper').innerHTML=table(l,n)+l.steps.slice(0,n).map((s,j)=>'<div>'+(j+1)+'. '+s.line+'</div>').join('');
+ $('egg').textContent=points()+' · Egg';$('quiz').innerHTML='<div class="eyebrow">'+(n===l.steps.length?'LESSON COMPLETE':'STEP '+(n+1)+' OF '+l.steps.length+' · '+(example?'TEACHING':'PRACTICE'))+'</div><div class="steps">'+l.steps.map((_,j)=>'<i class="'+(j<=n?'on':'')+'"></i>').join('')+'</div>';
+ $('status').textContent=n===l.steps.length?'All steps completed':'Select an answer';if(n===l.steps.length){$('quiz').insertAdjacentHTML('beforeend','<h2>Problem solved!</h2><p>'+l.steps[l.steps.length-1].line+'</p>');$('quiz').append(button('Continue to '+label(nextId),()=>go(nextId)));return}
+ const s=l.steps[n];$('quiz').insertAdjacentHTML('beforeend','<h2>'+s.q+'</h2>');let choices=s.options.slice(),shift=(n+ids.indexOf(id))%3;choices=choices.slice(shift).concat(choices.slice(0,shift));choices.forEach((v,j)=>{let b=button('',()=>{if(v===s.answer){
+  saved[id]=n+1;try{localStorage.setItem(storageKey,JSON.stringify(saved))}catch{}
+  render();
+  $('quiz').innerHTML='<div class="eyebrow">STEP '+(n+1)+' COMPLETE</div><h2>That’s right.</h2><p>'+s.line+'</p>';
+  const next=button(n+1===l.steps.length?'See completed solution':'Next small step',render);
+  $('quiz').append(next);next.focus();$('status').textContent='Working added';
+ }else{b.disabled=true;$('status').textContent='Try again';$('feedback').textContent=s.hint}
+ });b.className='choice';b.innerHTML='<span class="letter">'+'ABC'[j]+'</span>'+v;$('quiz').append(b)});$('quiz').insertAdjacentHTML('beforeend','<div class="message" id="feedback" aria-live="polite"></div>');$('quiz').append(button('Give me a clue',()=>$('feedback').textContent=s.hint));if(teacher)$('quiz').append(button('View teaching notes',()=>modal('Teaching notes','<p>'+s.hint+'</p><p>'+s.line+'</p>'+table(l))));
 }
 $('teacher').onclick=()=>{teacher=!teacher;$('mode').textContent=teacher?'Teacher mode':'Student mode';$('teacher').textContent=teacher?'Student view':'Teacher entry';render()};$('close').onclick=()=>$('dialog').close();
-$('reset').onclick=()=>{modal('Restart this lesson?','<p>Clear the working for '+label(id)+' and return to step 1.</p>');$('modal').append(button('Restart lesson',()=>{delete saved[id];try{localStorage.setItem('marbleIsles1',JSON.stringify(saved))}catch{}go(id)}))};
+$('reset').onclick=()=>{modal('Restart this lesson?','<p>Clear the working for '+label(id)+' and return to step 1.</p>');$('modal').append(button('Restart lesson',()=>{delete saved[id];try{localStorage.setItem(storageKey,JSON.stringify(saved))}catch{}go(id)}))};
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{modal('Fullscreen','<p>Use your browser’s fullscreen control to expand the lesson.</p>')}};render();
 </script></html>
